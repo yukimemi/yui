@@ -142,6 +142,7 @@ pub fn gc_backup(
             cleanup_empty_parents(parent, &backup_root);
         }
     }
+    sweep_empty_dirs(&backup_root);
     println!(
         "  removed {} of {} entries · freed {} (was {}, now {})",
         to_delete.len(),
@@ -290,6 +291,38 @@ pub(crate) fn cleanup_empty_parents(start: &Utf8Path, root: &Utf8Path) {
             Some(p) => cur = p.to_path_buf(),
             None => return,
         }
+    }
+}
+
+/// Walk `root` bottom-up and remove any empty subdirectories, never
+/// removing `root` itself.
+///
+/// Runs as a post-prune backstop after the per-entry
+/// [`cleanup_empty_parents`] walks, catching mirror chains whose
+/// per-entry walk stopped early (for example, pending-delete handles
+/// after a large `remove_dir_all` on Windows). Best-effort: I/O errors
+/// and non-empty directories are silently skipped, and symlinks are
+/// never followed.
+pub(crate) fn sweep_empty_dirs(root: &Utf8Path) {
+    sweep_empty_dirs_rec(root.as_std_path(), true);
+}
+
+fn sweep_empty_dirs_rec(dir: &std::path::Path, is_root: bool) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        // `file_type()` does not follow symlinks; `is_dir()` is false
+        // for symlinked directories so we never traverse outside `root`.
+        if ft.is_dir() {
+            sweep_empty_dirs_rec(&entry.path(), false);
+        }
+    }
+    if !is_root {
+        let _ = std::fs::remove_dir(dir);
     }
 }
 
