@@ -3136,7 +3136,7 @@ fn gc_backup_prune_removes_old_files_only() {
     // Far-past file (will be older than 30d unless this test runs in 2026-01).
     std::fs::write(backup.join("sub/old_20200101_000000000.txt"), "old").unwrap();
     // Tomorrow → ts > now → never older than any positive cutoff.
-    let tomorrow = jiff::Zoned::now()
+    let tomorrow = jiff::ZonedDateTime::now()
         .checked_add(jiff::Span::new().days(1))
         .unwrap();
     let bdt = jiff::fmt::strtime::BrokenDownTime::from(&tomorrow);
@@ -3274,7 +3274,7 @@ fn gc_backup_age_and_generation_rules_compose() {
     std::fs::write(backup.join("c_20200101_000000000.yml"), "old1").unwrap();
     std::fs::write(backup.join("c_20200102_000000000.yml"), "old2").unwrap();
     // …and two fresh ones (tomorrow, so they can't age out).
-    let tomorrow = jiff::Zoned::now()
+    let tomorrow = jiff::ZonedDateTime::now()
         .checked_add(jiff::Span::new().days(1))
         .unwrap();
     let bdt = jiff::fmt::strtime::BrokenDownTime::from(&tomorrow);

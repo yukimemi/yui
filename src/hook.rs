@@ -117,7 +117,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 fn now_iso8601() -> String {
-    jiff::Zoned::now().to_string()
+    jiff::ZonedDateTime::now().to_string()
 }
 
 /// Build a Tera context for a hook: standard `template_context` + the

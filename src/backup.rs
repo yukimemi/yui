@@ -15,7 +15,7 @@ use crate::{Error, Result};
 
 /// Format the current local time using a `jiff` strtime pattern.
 pub fn current_timestamp(format: &str) -> Result<String> {
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let bdt = jiff::fmt::strtime::BrokenDownTime::from(&now);
     bdt.to_string(format)
         .map_err(|e| Error::Other(anyhow::anyhow!("timestamp format '{format}': {e}")))

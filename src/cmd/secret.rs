@@ -56,7 +56,7 @@ pub fn secret_init(source: Option<Utf8PathBuf>, comment: Option<String>) -> Resu
     //    the same header age-keygen uses, so the file is
     //    interoperable with the standalone CLI tools.
     let (secret, public) = secret::generate_x25519_keypair();
-    let now = jiff::Zoned::now().to_string();
+    let now = jiff::ZonedDateTime::now().to_string();
     let body = format!(
         "# created: {now}\n\
          # public key: {public}\n\
