@@ -61,7 +61,7 @@ use crate::{Error, Result};
 /// Boxed dyn-trait identity. age's `Decryptor::decrypt` takes a
 /// trait-object iterator, so we hand it boxed identities; X25519
 /// and plugin variants share the same type at the boundary.
-pub type BoxedIdentity = Box<dyn age::Identity>;
+pub type BoxedIdentity = Box<dyn age::Identity + Send + Sync>;
 
 /// Validate that `bytes` is a parseable X25519 identity file —
 /// at least one non-comment line is `AGE-SECRET-KEY-1…`. Used by
@@ -518,11 +518,12 @@ mod tests {
         let recipients = vec![parse_passkey_recipient(&public).unwrap()];
         let plaintext = std::fs::read(&id_path).unwrap();
         let wrapped = encrypt_to_passkeys(&plaintext, &recipients).unwrap();
-        // Boxed identity for the unlock side.
-        let identities: Vec<BoxedIdentity> = {
-            let id = load_x25519_identity(&id_path).unwrap();
-            vec![Box::new(id)]
-        };
+        // Load the identity file through the same API used for plugin
+        // identities, including an unrelated key before the matching one.
+        let (unrelated, _) = generate_x25519_keypair();
+        let key = std::str::from_utf8(&plaintext).unwrap();
+        std::fs::write(&id_path, format!("# identities\n{unrelated}\n\n{key}")).unwrap();
+        let identities = load_passkey_identities(&id_path).unwrap();
         let recovered = decrypt_with_passkeys(&wrapped, &identities).unwrap();
         assert_eq!(recovered, plaintext);
     }

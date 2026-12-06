@@ -65,7 +65,7 @@ pub fn gc_backup(
     }
     // Oldest first — that's the natural "what should I prune?" order.
     entries.sort_by_key(|e| e.ts);
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
 
     if older_than.is_none() && keep_last.is_none() {
         let refs: Vec<&BackupEntry> = entries.iter().collect();
@@ -426,8 +426,8 @@ fn format_bytes(n: u64) -> String {
     }
 }
 
-fn format_age(ts: jiff::civil::DateTime, now: &jiff::Zoned) -> String {
-    let Ok(ts_zoned) = ts.to_zoned(now.time_zone().clone()) else {
+fn format_age(ts: jiff::civil::DateTime, now: &jiff::ZonedDateTime) -> String {
+    let Ok(ts_zoned) = ts.to_zoned_datetime(now.time_zone().clone()) else {
         return "?".into();
     };
     let secs = match (now - &ts_zoned).total(jiff::Unit::Second) {
@@ -461,7 +461,7 @@ fn format_age(ts: jiff::civil::DateTime, now: &jiff::Zoned) -> String {
 fn print_gc_table(
     entries: &[&BackupEntry],
     backup_root: &Utf8Path,
-    now: &jiff::Zoned,
+    now: &jiff::ZonedDateTime,
     _icons: Icons,
     color: bool,
 ) {

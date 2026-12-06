@@ -30,7 +30,9 @@ name = "yui"
 path = "src/lib.rs"
 
 [dependencies]
-age = { version = "0.11.3", features = ["cli-common", "plugin"] }
+# Keep the X25519 file/key format until an intentional post-quantum
+# migration; age 0.13 deprecates X25519 encryption and key generation.
+age = { version = "0.12.1", features = ["cli-common", "plugin"] }
 anyhow = "1.0.105"
 base64 = "0.23.1"
 camino = { version = "1.2.6", features = ["serde1"] }
@@ -42,7 +44,7 @@ dirs = "6"
 globset = "0.4.22"
 ignore = "0.4.35"
 indicatif = "0.18.6"
-jiff = { version = "0.2.46", features = ["serde"] }
+jiff = { version = "1.1.0", features = ["serde"] }
 # Shared self-update library (`yui self-update` + background
 # auto-update). Pinned to match rvpm / renri; kaishin's surface is
 # still 0.x. 0.5.0 adds `Checker::auto_update` (silent background
