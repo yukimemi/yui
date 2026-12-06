@@ -32,7 +32,7 @@ path = "src/lib.rs"
 [dependencies]
 # Keep the X25519 file/key format until an intentional post-quantum
 # migration; age 0.13 deprecates X25519 encryption and key generation.
-age = { version = "0.13.0", features = ["cli-common", "plugin"] }
+age = { version = "0.12.1", features = ["cli-common", "plugin"] }
 anyhow = "1.0.105"
 base64 = "0.23.1"
 camino = { version = "1.2.6", features = ["serde1"] }

@@ -2,5 +2,13 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>yukimemi/pj-rust-cli"
+  ],
+  "packageRules": [
+    {
+      "description": "Keep X25519 key and file compatibility until the post-quantum migration; age 0.13 deprecates existing APIs.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["age"],
+      "allowedVersions": "<0.13.0"
+    }
   ]
 }
