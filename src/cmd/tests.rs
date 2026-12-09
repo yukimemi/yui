@@ -3321,6 +3321,140 @@ fn gc_backup_keep_last_zero_purges_and_dry_run_is_safe() {
     assert!(backup.join("notes.md").exists(), "user file untouched");
 }
 
+#[test]
+fn sweep_empty_dirs_removes_nested_empty_chains_and_preserves_root_and_non_empty() {
+    let tmp = TempDir::new().unwrap();
+    let root = utf8(tmp.path().to_path_buf()).join(".yui/backup");
+    std::fs::create_dir_all(root.join("C/Users/u/.config")).unwrap();
+    std::fs::create_dir_all(root.join("D/empty")).unwrap();
+    std::fs::create_dir_all(root.join("C/Users/keep")).unwrap();
+    std::fs::write(root.join("C/Users/keep/notes.md"), "keep").unwrap();
+
+    sweep_empty_dirs(&root);
+
+    assert!(!root.join("C/Users/u").exists(), "empty branch removed");
+    assert!(!root.join("D").exists(), "completely empty tree removed");
+    assert!(
+        root.join("C/Users/keep/notes.md").exists(),
+        "non-empty branch preserved"
+    );
+    assert!(root.exists(), "backup root preserved");
+
+    // Removing the last file and sweeping again must empty the tree
+    // while still preserving `root` itself.
+    std::fs::remove_file(root.join("C/Users/keep/notes.md")).unwrap();
+    sweep_empty_dirs(&root);
+
+    assert!(!root.join("C").exists(), "now-empty chain removed");
+    assert!(
+        root.exists(),
+        "backup root preserved even when completely empty"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn sweep_empty_dirs_does_not_follow_directory_symlinks() {
+    let tmp = TempDir::new().unwrap();
+    let root = utf8(tmp.path().to_path_buf()).join(".yui/backup");
+    let external = utf8(tmp.path().to_path_buf()).join("external_empty");
+    std::fs::create_dir_all(root.join("mirror")).unwrap();
+    std::fs::create_dir_all(&external).unwrap();
+    let link = root.join("mirror/link");
+    std::os::unix::fs::symlink(&external, &link).unwrap();
+
+    sweep_empty_dirs(&root);
+
+    assert!(link.symlink_metadata().is_ok(), "symlink itself preserved");
+    assert!(external.exists(), "external empty dir untouched");
+    assert!(
+        root.join("mirror").exists(),
+        "dir containing symlink is non-empty"
+    );
+    assert!(root.exists(), "backup root preserved");
+}
+
+#[test]
+fn sweep_empty_dirs_preserves_retained_stamped_snapshot_with_empty_child() {
+    let tmp = TempDir::new().unwrap();
+    let root = utf8(tmp.path().to_path_buf()).join(".yui/backup");
+    std::fs::create_dir_all(root.join("a_20260201_000000000/empty_child")).unwrap();
+    std::fs::create_dir_all(root.join("mirror/nested/empty_dir")).unwrap();
+
+    sweep_empty_dirs(&root);
+
+    assert!(
+        root.join("a_20260201_000000000/empty_child").exists(),
+        "retained snapshot and its empty child directory must stay intact"
+    );
+    assert!(
+        !root.join("mirror").exists(),
+        "ordinary empty mirror chain must be removed"
+    );
+    assert!(root.exists(), "backup root preserved");
+}
+
+#[test]
+fn gc_backup_full_prune_sweeps_surviving_empty_mirror_dirs() {
+    let tmp = TempDir::new().unwrap();
+    let source = utf8(tmp.path().join("dotfiles"));
+    let backup = source.join(".yui/backup");
+    std::fs::create_dir_all(backup.join("C/Users/u/snap")).unwrap();
+    std::fs::create_dir_all(backup.join("C/Users/u/leftover/deep")).unwrap();
+    std::fs::write(source.join("config.toml"), "").unwrap();
+    std::fs::write(
+        backup.join("C/Users/u/snap/a_20260101_000000000.txt"),
+        "old",
+    )
+    .unwrap();
+
+    gc_backup(Some(source.clone()), None, Some(0), false, None, true).unwrap();
+
+    assert!(
+        !backup
+            .join("C/Users/u/snap/a_20260101_000000000.txt")
+            .exists(),
+        "stamped snapshot pruned"
+    );
+    assert!(
+        !backup.join("C").exists(),
+        "surviving empty mirror chain swept bottom-up"
+    );
+    assert!(backup.exists(), "backup root preserved");
+}
+
+#[test]
+fn gc_backup_survey_and_dry_run_do_not_sweep_empty_dirs() {
+    let tmp = TempDir::new().unwrap();
+    let source = utf8(tmp.path().join("dotfiles"));
+    let backup = source.join(".yui/backup");
+    std::fs::create_dir_all(backup.join("C/empty")).unwrap();
+    std::fs::write(source.join("config.toml"), "").unwrap();
+    std::fs::write(backup.join("a_20260101_000000000.txt"), "old").unwrap();
+
+    // Survey mode: no policy flags.
+    gc_backup(Some(source.clone()), None, None, false, None, true).unwrap();
+    assert!(
+        backup.join("C/empty").exists(),
+        "survey mode must not delete empty dirs"
+    );
+    assert!(
+        backup.join("a_20260101_000000000.txt").exists(),
+        "survey mode must not delete snapshots"
+    );
+
+    // Dry-run mode with purge policy.
+    gc_backup(Some(source.clone()), None, Some(0), true, None, true).unwrap();
+    assert!(
+        backup.join("C/empty").exists(),
+        "dry-run must not delete empty dirs"
+    );
+    assert!(
+        backup.join("a_20260101_000000000.txt").exists(),
+        "dry-run must not delete snapshots"
+    );
+}
+
 /// Build a no-op `ApplyCtx` over a `TempDir`. The returned tuple
 /// owns the `Config` + paths so the borrow in `ApplyCtx` is valid
 /// for the test scope. Callers can mutate the `Cell` fields in
