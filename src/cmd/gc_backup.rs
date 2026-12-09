@@ -318,6 +318,15 @@ fn sweep_empty_dirs_rec(dir: &std::path::Path, is_root: bool) {
         // `file_type()` does not follow symlinks; `is_dir()` is false
         // for symlinked directories so we never traverse outside `root`.
         if ft.is_dir() {
+            // Stamped directories are retained snapshots, not mirror dirs.
+            if entry
+                .file_name()
+                .to_str()
+                .and_then(parse_backup_suffix)
+                .is_some()
+            {
+                continue;
+            }
             sweep_empty_dirs_rec(&entry.path(), false);
         }
     }

@@ -3375,6 +3375,26 @@ fn sweep_empty_dirs_does_not_follow_directory_symlinks() {
 }
 
 #[test]
+fn sweep_empty_dirs_preserves_retained_stamped_snapshot_with_empty_child() {
+    let tmp = TempDir::new().unwrap();
+    let root = utf8(tmp.path().to_path_buf()).join(".yui/backup");
+    std::fs::create_dir_all(root.join("a_20260201_000000000/empty_child")).unwrap();
+    std::fs::create_dir_all(root.join("mirror/nested/empty_dir")).unwrap();
+
+    sweep_empty_dirs(&root);
+
+    assert!(
+        root.join("a_20260201_000000000/empty_child").exists(),
+        "retained snapshot and its empty child directory must stay intact"
+    );
+    assert!(
+        !root.join("mirror").exists(),
+        "ordinary empty mirror chain must be removed"
+    );
+    assert!(root.exists(), "backup root preserved");
+}
+
+#[test]
 fn gc_backup_full_prune_sweeps_surviving_empty_mirror_dirs() {
     let tmp = TempDir::new().unwrap();
     let source = utf8(tmp.path().join("dotfiles"));
