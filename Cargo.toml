@@ -56,7 +56,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 # YAML `[[merge]]` files. Its writer quotes strings a YAML 1.1 reader would
 # take for booleans (`no`, `on`), which the libyaml-based crates leave bare.
 # Requires Rust 1.89.
-serde-saphyr = { version = "2.2.0", default-features = false, features = ["deserialize", "serialize"] }
+serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize", "serialize"] }
 serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
 sha2 = "0.11.2"
 similar = "3.2.1"
