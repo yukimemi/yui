@@ -57,7 +57,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 # take for booleans (`no`, `on`), which the libyaml-based crates leave bare.
 # Requires Rust 1.89.
 serde-saphyr = { version = "2.2.0", default-features = false, features = ["deserialize", "serialize"] }
-serde_json = { version = "1.0.156", features = ["arbitrary_precision"] }
+serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
 sha2 = "0.11.2"
 similar = "3.2.1"
 teravars = { version = "0.12.0", default-features = false, features = ["merge"] }
