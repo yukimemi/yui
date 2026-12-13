@@ -225,7 +225,7 @@ dst = "~"          # ~ expands to $HOME / $USERPROFILE per OS
 [[mount.entry]]
 src  = "appdata"
 dst  = "{{ env(name='APPDATA') }}"
-when = "yui.os == 'windows'"
+when = "is_windows()"
 ```
 
 Add files under `home/` and they'll link into `~`. Directory-level
@@ -268,12 +268,19 @@ section of `.gitignore` so it doesn't get committed.
 home/.gitconfig.tera   →  home/.gitconfig   →  ~/.gitconfig
 ```
 
-Templates have access to `yui.os` / `yui.host` / `yui.user` /
-`yui.arch` / `yui.source` and your `[vars]` table. Per-host overrides
-go in `config.local.toml` (machine-local, gitignored), which `yui`
-loads after `config.*.toml` so its values win.
+Configs and templates share [teravars]' `system.os`, `system.arch`,
+`system.host`, `system.user`, and `system.cwd` variables. Use
+`is_windows()`, `is_linux()`, or `is_mac()` in Tera conditionals and
+`when` expressions. Existing `yui.*` variables still work, including
+`yui.source` (the dotfiles root). `env(name=…)` still returns an empty
+string if the variable is unset and no default is given.
+
+Your `[vars]` table is available as `vars.*`. Per-host overrides go in
+`config.local.toml` (machine-local, gitignored), which `yui` loads after
+`config.*.toml` so its values win.
 
 [Tera]: https://keats.github.io/tera/
+[teravars]: https://github.com/yukimemi/teravars
 
 ## Explicit links (`[[link]]`)
 
@@ -294,14 +301,14 @@ Entries live in either of two places, with the same schema:
 [[link]]
 src = "home/.config/nvim"
 dst = "{{ env(name='LOCALAPPDATA') }}/nvim"
-when = "yui.os == 'windows'"
+when = "is_windows()"
 ```
 
 ```toml
 # $DOTFILES/home/.config/nvim/.yuilink — same rule, declared in place
 [[link]]
 dst = "{{ env(name='LOCALAPPDATA') }}/nvim"
-when = "yui.os == 'windows'"
+when = "is_windows()"
 ```
 
 An empty `.yuilink` is shorthand for "link this dir at the mount's
@@ -325,7 +332,7 @@ dst = "~/.config"
 # $DOTFILES/home/.config/nvim/.yuilink — extra Windows-only dst
 [[link]]
 dst = "{{ env(name='LOCALAPPDATA') }}/nvim"
-when = "yui.os == 'windows'"
+when = "is_windows()"
 ```
 
 Both links land — the parent takes care of the natural placement, the
@@ -344,7 +351,7 @@ conventions, like the PowerShell profile on Windows:
 [[link]]
 src = "Microsoft.PowerShell_profile.ps1"
 dst = "{{ env(name='USERPROFILE') }}/Documents/PowerShell/Microsoft.PowerShell_profile.ps1"
-when = "yui.os == 'windows'"
+when = "is_windows()"
 ```
 
 File scope doesn't claim the directory, so the rest of it still falls
@@ -649,7 +656,7 @@ it directly without yui); yui just decides *when* to invoke it.
 name   = "brew-bundle"
 script = ".yui/bin/brew-bundle.sh"
 # Defaults: command="bash", args=["{{ script_path }}"], when_run="onchange", phase="post"
-when   = "yui.os == 'macos'"
+when   = "is_mac()"
 ```
 
 Schema:
@@ -669,7 +676,7 @@ last successful run. State is tracked in `$DOTFILES/.yui/state.json`
 (gitignored — it's per-machine).
 
 `command` and each `args` element are Tera-rendered with the standard
-`yui.*` / `vars.*` / `env(...)` plus these extras for the script:
+template context plus these extras for the script:
 `script_path`, `script_dir`, `script_name`, `script_stem`,
 `script_ext`. Example with a Deno script:
 
@@ -681,7 +688,7 @@ command = "deno"
 args = ["run", "-A", "{{ script_path }}"]
 when_run = "onchange"
 phase = "post"
-when = "yui.os != 'windows'"
+when = "not is_windows()"
 ```
 
 Manual control:
