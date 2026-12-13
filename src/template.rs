@@ -1,10 +1,7 @@
 //! Shared Tera engine + context builders.
 //!
-//! Two contexts:
-//!   - `config_context` — exposes only `yui.*` and the `env(name=…)` function.
-//!     Used while parsing `config*.toml` (vars aren't fully resolved yet).
-//!   - `template_context` — `yui.*` + `vars.*` + `env(…)`. Used to render
-//!     `*.tera` dotfiles after the merged config is known.
+//! Both contexts expose `system.*` and `yui.*`; `template_context` also
+//! includes the user-defined `vars.*`.
 
 use serde::Serialize;
 use teravars::{Context, Engine as TeraEngine, Kwargs, State, TeraError, TeraResult, Value};
@@ -18,10 +15,8 @@ pub struct Engine {
 
 impl Engine {
     pub fn new() -> Self {
-        // `new_minimal` = bare Tera with no teravars helpers; yui registers only
-        // its own `env` (below), which differs from teravars' built-in `env` by
-        // returning an empty string — rather than erroring — for an unset var.
-        let mut tera = TeraEngine::new_minimal();
+        // Keep yui's empty-string fallback for unset env vars.
+        let mut tera = TeraEngine::new();
         tera.register_function("env", env_fn);
         Self { tera }
     }
@@ -57,14 +52,13 @@ fn env_fn(kwargs: Kwargs, _state: &State) -> TeraResult<Value> {
 }
 
 pub fn config_context(yui: &YuiVars) -> Context {
-    let mut ctx = Context::new();
+    let mut ctx = teravars::system_context();
     ctx.insert("yui", yui);
     ctx
 }
 
 pub fn template_context<V: Serialize>(yui: &YuiVars, vars: &V) -> Context {
-    let mut ctx = Context::new();
-    ctx.insert("yui", yui);
+    let mut ctx = config_context(yui);
     ctx.insert("vars", vars);
     ctx
 }
@@ -168,6 +162,23 @@ mod tests {
             .render("[{{ env(name='YUI_TEST_UNSET_NO_DEFAULT') }}]", &ctx)
             .unwrap();
         assert_eq!(out, "[]");
+    }
+
+    #[test]
+    fn standard_os_predicates_match_the_host() {
+        let mut e = Engine::new();
+        let ctx = config_context(&vars());
+        for (predicate, os) in [
+            ("is_windows()", "windows"),
+            ("is_linux()", "linux"),
+            ("is_mac()", "macos"),
+        ] {
+            assert_eq!(
+                eval_truthy(predicate, &mut e, &ctx).unwrap(),
+                std::env::consts::OS == os,
+                "{predicate}"
+            );
+        }
     }
 
     #[test]

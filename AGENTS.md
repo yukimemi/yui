@@ -130,14 +130,14 @@ before reverting any of them.
   vs newly-rendered output" before overwriting and aborts on drift,
   so a user manual-edit isn't silently clobbered.
 - **Conditional render is dual-source.** Both file-header
-  `{# yui:when env.os == 'windows' #}` (Tera comment, doesn't appear in
+  `{# yui:when is_windows() #}` (Tera comment, doesn't appear in
   output) AND `[[render.rule]] match=... when=...` in config are
   honored; if both present, AND. File-level is for self-documenting
   per-template gating; config-level is for cross-cutting patterns.
-- **`yui.*` is the built-in namespace** (NOT `env.*`). `env(name='X')`
-  is Tera's standard function for environment variables, so `env.os`
-  would read like an env var. `yui.os` / `yui.host` / `yui.user` /
-  `yui.arch` / `yui.source` mirror chezmoi's `.chezmoi.*` convention.
+- **Use teravars' `system.*` and OS helpers** in new templates. Keep
+  `yui.*` available to existing dotfiles and `yui.source` for the
+  dotfiles root. yui's `env(name='X')` returns an empty string for an
+  unset variable without an explicit default.
 - **Config layout fixes the `$DOTFILES` directory only.** Files at
   `$DOTFILES/config.toml`, `$DOTFILES/config.*.toml` (alphabetical),
   and `$DOTFILES/config.local.toml` (last/highest priority). No

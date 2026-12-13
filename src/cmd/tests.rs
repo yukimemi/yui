@@ -113,13 +113,16 @@ fn apply_renders_templates_then_links_rendered_outputs() {
     std::fs::create_dir_all(&target).unwrap();
     std::fs::write(
         source.join("home/.gitconfig.tera"),
-        "[user]\n  os = {{ yui.os }}\n",
+        "[user]\n  os = {{ vars.platform }}\n  windows = {{ is_windows() }}\n",
     )
     .unwrap();
     std::fs::write(source.join("home/.bashrc"), "raw").unwrap();
 
     let cfg = format!(
         r#"
+[vars]
+platform = "{{{{ system.os }}}}"
+
 [[mount.entry]]
 src = "home"
 dst = "{}"
@@ -137,9 +140,15 @@ dst = "{}"
     assert!(target.join(".gitconfig").exists());
     // The .tera file itself is never linked into target.
     assert!(!target.join(".gitconfig.tera").exists());
-    // Rendered file content carries the yui.os substitution.
     let linked = std::fs::read_to_string(target.join(".gitconfig")).unwrap();
-    assert!(linked.contains("os = "));
+    assert_eq!(
+        linked,
+        format!(
+            "[user]\n  os = {}\n  windows = {}\n",
+            std::env::consts::OS,
+            cfg!(windows)
+        )
+    );
 }
 
 #[test]
@@ -168,7 +177,7 @@ dst = "{}/nvim"
 
 [[link]]
 dst = "{}/nvim"
-when = "{{{{ yui.os == '{}' }}}}"
+when = "system.os == '{}'"
 "#,
             toml_path(&target_a),
             toml_path(&target_b),

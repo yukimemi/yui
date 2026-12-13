@@ -209,7 +209,7 @@ dst = "~"
 # dst  = "{{ env(name='APPDATA') }}"
 # # NOTE: write `when` as a *bare* expression (no `{{ … }}`) so it survives
 # # config.toml's whole-file Tera render and shows up cleanly in `yui list`.
-# when = "yui.os == 'windows'"
+# when = "is_windows()"
 
 # Explicit links, declared centrally instead of with a `.yuilink`
 # marker file in the tree. `src` is relative to $DOTFILES and may name
@@ -219,7 +219,7 @@ dst = "~"
 # [[link]]
 # src = "home/.config/nvim"
 # dst = "{{ env(name='LOCALAPPDATA') }}/nvim"
-# when = "yui.os == 'windows'"
+# when = "is_windows()"
 # mode = "symlink"
 "#;
 
