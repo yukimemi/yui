@@ -59,7 +59,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde-saphyr = { version = "2.2.0", default-features = false, features = ["deserialize", "serialize"] }
 serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
 sha2 = "0.11.2"
-similar = "3.2.1"
+similar = "3.3.0"
 teravars = { version = "0.13.0", features = ["merge"] }
 thiserror = "2.0.21"
 # Runtime needed by kaishin's async API. `run_self_update` drives it
