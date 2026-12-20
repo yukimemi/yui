@@ -71,7 +71,7 @@ thiserror = "2.0.21"
 # unused — `updater` doesn't use `#[tokio::main]` / `tokio::test`.
 tokio = { version = "1.54.2", features = ["rt", "rt-multi-thread", "time"] }
 toml = "1.2.3"
-toml_edit = "0.25.21"
+toml_edit = "0.25.22"
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 whoami = "2.1.3"
